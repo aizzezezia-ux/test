@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alfabeto della Parità</title>
+    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    
+    <!-- SCRIPT SUPABASE -->
+    <script src="https://cdn.jsdelivr.net"></script>
+
+    <style>
+        :root {
+            --bg:#fefefe;--bg-s:#f8f6f4;--bg-c:#fff;--fg:#2d2a26;--fg-m:#6b6560;
+            --acc:#c8507a;--acc-d:#a83560;--acc-p:#f5d4de;
+            --rose:#c8909c;--rose-p:#f4dce0;--lav:#b8a8c8;--lav-p:#eee8f4;
+            --ter:#a093c4;--ter-p:#e8e4f0;--cor:#c88a7a;--cor-p:#f5e0d8;
+            --sec:#c9a87c;--sec-p:#f0e4d4;--emd:#7ca890;--emd-p:#d8f0e4;
+            --sky:#8aaac4;--sky-p:#e0ecf4;--amb:#c4a060;--amb-p:#f5ecd0;
+            --blu:#8a9cc8;--blu-p:#dce0f0;--bor:#e0dcd6;
+            --suc:#7ca890;--war:#c9a87c;--dan:#c88080;
+            --r:14px;--rl:24px;--sh:0 4px 24px rgba(45,42,38,0.05);--shl:0 12px 48px rgba(45,42,38,0.08);
+        }
+
+        /* Reset e Base */
+        *{margin:0;padding:0;box-sizing:border-box}
+        html{scroll-behavior:smooth}
+        body{font-family:'Outfit',sans-serif;background:linear-gradient(135deg,#fdf8f6 0%,#f8f2f8 20%,#f0f4f8 40%,#f8f4f0 60%,#f6f0f4 80%,#fdf6f8 100%);background-attachment:fixed;color:var(--fg);min-height:100vh;line-height:1.6}
+        .ct{max-width:1300px;margin:0 auto;padding:0 24px}
+        
+        /* Header */
+        .hd{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--bor);padding:16px 0}
+        .hd-c{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+        .lg{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--fg)}
+        .lg-i{width:50px;height:50px;background:linear-gradient(135deg,var(--acc-d),var(--acc));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;font-weight:800;color:#fff;box-shadow:0 8px 24px rgba(200,80,122,0.35)}
+        .lg-t{font-size:1.35rem;font-weight:700}
+        .lg-t span{color:var(--acc-d)}
+
+        /* Role Toggle */
+        .role-toggle{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--bg-c);border-radius:50px;border:1px solid var(--bor);box-shadow:var(--sh);min-width:200px;justify-content:center}
+        .role-toggle span{font-size:0.9rem;font-weight:500;color:var(--fg-m);transition:0.3s}
+        .role-toggle span.active{color:var(--acc-d);font-weight:600}
+        .toggle-sw{position:relative;width:50px;height:28px;background:var(--bor);border-radius:50px;cursor:pointer;transition:0.3s}
+        .toggle-sw::after{content:'';position:absolute;top:4px;left:4px;width:20px;height:20px;background:#fff;border-radius:50%;transition:0.3s}
+        .toggle-sw.on{background:var(--acc)}
+        .toggle-sw.on::after{transform:translateX(22px)}
+
+        /* Alphabet Grid */
+        .al-n{display:grid;grid-template-columns:repeat(auto-fill, minmax(45px, 1fr));gap:8px;max-width:800px;margin:40px auto}
+        .al-b{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--bg-c);border:1px solid var(--bor);border-radius:10px;font-weight:700;cursor:pointer;transition:0.3s}
+        .al-b:hover{background:var(--acc-p);color:var(--acc-d)}
+        .al-b.active{background:var(--acc);color:#fff;border-color:var(--acc-d)}
+
+        /* Term Card Area */
+        #content-area {max-width:800px; margin: 20px auto; padding: 20px; background: #fff; border-radius: var(--r); border:1px solid var(--bor); box-shadow: var(--sh);}
+    </style>
+</head>
+<body>
+
+<header class="hd">
+    <div class="ct hd-c">
+        <a href="#" class="lg">
+            <div class="lg-i">A</div>
+            <div class="lg-t">Alfabeto <span>Parità</span></div>
+        </a>
+        <div class="role-toggle">
+            <span id="role-l" class="active">Utente</span>
+            <div class="toggle-sw" id="toggle"></div>
+            <span id="role-r">Admin</span>
+        </div>
+    </div>
+</header>
+
+<main class="ct">
+    <section class="hr">
+        <h1>L'impatto delle <span>Parole</span></h1>
+        <p class="hr-s">Esplora i termini corretti per una comunicazione inclusiva.</p>
+    </section>
+
+    <!-- Griglia Alfabetica -->
+    <div class="al-n" id="alphabet-grid"></div>
+
+    <!-- Area Contenuti -->
+    <div id="content-area">
+        <p style="text-align: center; color: var(--fg-m);">Seleziona una lettera per visualizzare i termini.</p>
+    </div>
+</main>
+
+<script>
+    // 1. CONFIGURAZIONE SUPABASE
+    // Sostituisci con i tuoi dati reali dal pannello Supabase
+    const SUPABASE_URL = 'https://TUO_PROGETTO.supabase.co';
+    const SUPABASE_KEY = 'LA_TUA_ANON_KEY';
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // 2. GENERAZIONE ALFABETO
+    const grid = document.getElementById('alphabet-grid');
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+    letters.forEach(l => {
+        const btn = document.createElement('div');
+        btn.className = 'al-b';
+        btn.textContent = l;
+        btn.onclick = () => loadTerms(l, btn);
+        grid.appendChild(btn);
+    });
+
+    // 3. FUNZIONE PER CARICARE DATI DA SUPABASE
+    async function loadTerms(letter, element) {
+        // Rimuovi classe attiva da altri bottoni
+        document.querySelectorAll('.al-b').forEach(b => b.classList.remove('active'));
+        element.classList.add('active');
+
+        const contentArea = document.getElementById('content-area');
+        contentArea.innerHTML = "Caricamento...";
+
+        try {
+            const { data, error } = await supabase
+                .from('termini') // Assicurati di avere una tabella chiamata 'termini'
+                .select('*')
+                .ilike('nome', `${letter}%`);
+
+            if (error) throw error;
+
+            if (data.length === 0) {
+                contentArea.innerHTML = `<p>Nessun termine trovato per la lettera ${letter}.</p>`;
+            } else {
+                contentArea.innerHTML = data.map(item => `
+                    <div style="margin-bottom: 20px; border-bottom: 1px dashed var(--bor); padding-bottom: 10px;">
+                        <h3 style="color: var(--acc-d)">${item.nome}</h3>
+                        <p>${item.definizione}</p>
+                    </div>
+                `).join('');
+            }
+        } catch (err) {
+            contentArea.innerHTML = "Errore nel caricamento dei dati.";
+            console.error(err);
+        }
+    }
+
+    // 4. LOGICA TOGGLE
+    const toggle = document.getElementById('toggle');
+    toggle.onclick = () => {
+        toggle.classList.toggle('on');
+        document.getElementById('role-l').classList.toggle('active');
+        document.getElementById('role-r').classList.toggle('active');
+    };
+</script>
+
+</body>
+</html>
